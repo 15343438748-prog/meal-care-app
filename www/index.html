@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>用餐关怀</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;
+  min-height:100vh;color:#1c1c1e;
+  background:linear-gradient(160deg,#a8c8ff 0%,#e3d9ff 35%,#ffd9e8 65%,#c8f0ff 100%);
+  background-attachment:fixed;padding:18px 14px 40px}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.55;pointer-events:none;z-index:0}
+.b1{width:340px;height:340px;background:#7aa8ff;top:-80px;left:-60px}
+.b2{width:300px;height:300px;background:#ff9ecf;bottom:-40px;right:-60px}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto}
+h1{font-size:28px;font-weight:800;letter-spacing:.5px}
+.sub{color:#55555c;font-size:13px;margin:4px 0 16px}
+.glass{background:rgba(255,255,255,.55);backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid rgba(255,255,255,.65);border-radius:26px;
+  box-shadow:0 10px 34px rgba(60,80,160,.16);padding:18px;margin-bottom:14px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{flex:1;min-width:100px;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.7);
+  border-radius:18px;padding:12px;text-align:center}
+.chip b{display:block;font-size:22px}
+.chip span{font-size:12px;color:#55555c}
+h2{font-size:17px;margin-bottom:10px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;padding:11px 0;text-align:center;border-radius:16px;cursor:pointer;font-size:15px;
+  background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.6);color:#333}
+.tab.on{background:rgba(255,255,255,.9);font-weight:700;box-shadow:0 4px 14px rgba(60,80,160,.18)}
+.card{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);
+  border-radius:18px;padding:13px 15px;margin-bottom:10px}
+.card .row1{display:flex;justify-content:space-between;align-items:center}
+.card .t{font-size:16px;font-weight:700}
+.card .meta{font-size:13px;color:#55555c;margin-top:4px}
+.badge{display:inline-block;font-size:12px;padding:3px 9px;border-radius:20px;color:#fff}
+.b-family{background:#0a84ff}.b-community{background:#30d158}.b-hospital{background:#ff453a}.b-other{background:#8e8e93}
+button{font-size:15px;border:0;border-radius:14px;padding:11px 16px;cursor:pointer}
+.btn-blue{background:#0a84ff;color:#fff}
+.btn-red{background:#ff453a;color:#fff}
+.btn-green{background:#30d158;color:#fff}
+.btn-grey{background:rgba(120,120,128,.18);color:#1c1c1e}
+.btn-block{width:100%;padding:14px 0;font-size:16px;font-weight:700}
+.btn-block:disabled{opacity:.45}
+input,select{font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid rgba(120,120,128,.35);
+  background:rgba(255,255,255,.8);width:100%;margin-bottom:8px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.timeline{font-size:13px;color:#333;line-height:1.9;margin-top:8px}
+.timeline div::before{content:"• ";color:#0a84ff}
+.danger{border:1px solid rgba(255,69,58,.5)}
+.countdown{font-size:26px;font-weight:800;color:#ff453a;text-align:center;margin:8px 0}
+.small{font-size:12px;color:#6e6e73;line-height:1.7}
+a.tel{color:#0a84ff;text-decoration:none;font-weight:600}
+.del{color:#ff453a;cursor:pointer;font-size:13px;background:none;padding:4px 6px}
+.slider-row{display:flex;align-items:center;gap:10px;margin:10px 0}
+.slider-row label{width:74px;font-size:14px}
+.slider-row output{width:52px;text-align:right;font-size:14px}
+.slider-row input[type=range]{flex:1;margin:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.dot.on{background:#30d158}.dot.off{background:#ff453a}
+</style></head><body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="wrap">
+  <h1>用餐关怀</h1>
+  <div class="sub" id="today"></div>
+  <div class="glass"><div class="chips" id="summary"></div></div>
+  <div class="tabs">
+    <div class="tab on" onclick="showTab('meals',this)">用餐记录</div>
+    <div class="tab" onclick="showTab('contacts',this)">联系人</div>
+    <div class="tab" onclick="showTab('alerts',this)">警报</div>
+    <div class="tab" onclick="showTab('pi',this)">树莓派</div>
+  </div>
+  <div id="tab-meals">
+    <div class="glass"><h2>记一餐</h2>
+      <div class="form-grid">
+        <input id="m-date" type="date">
+        <input id="m-bites" type="number" min="0" placeholder="口数 (如 20)">
+        <input id="m-start" type="time" value="12:00">
+        <input id="m-end" type="time" value="12:30">
+      </div>
+      <input id="m-note" placeholder="备注 (可选)">
+      <button class="btn-blue btn-block" onclick="addMeal()">保存这一餐</button>
+    </div>
+    <div class="glass"><h2>历史记录</h2><div id="meal-list"></div>
+      <button class="btn-grey" onclick="exportData()">导出数据备份 (JSON)</button>
+    </div>
+  </div>
+  <div id="tab-contacts" style="display:none">
+    <div class="glass"><h2>添加联系人</h2>
+      <input id="c-name" placeholder="姓名 (如 妈妈 / 社区王阿姨 / 医院值班)">
+      <div class="form-grid">
+        <select id="c-role"><option value="family">家属 (紧急联系人)</option>
+          <option value="community">社区</option><option value="hospital">医院</option>
+          <option value="other">其他</option></select>
+        <input id="c-phone" type="tel" placeholder="电话">
+      </div>
+      <button class="btn-blue btn-block" onclick="addContact()">保存联系人</button>
+      <div class="small" style="margin-top:8px">优先级按家属 → 社区 → 医院排序,警报升级时按这个顺序拨打。</div>
+    </div>
+    <div class="glass"><h2>联系人</h2><div id="contact-list"></div></div>
+  </div>
+  <div id="tab-alerts" style="display:none">
+    <div class="glass danger"><h2>呛咳警报</h2>
+      <div class="small">触发后先等确认；如果 <b id="ack-timeout"></b> 秒内没人点“我知道了”，
+      自动依次拨打家属 → 社区 → 医院（现在是模拟拨打，点号码可直接拨出）。
+      警报升级只在 App 打开时进行，真的呛咳检测（听咳嗽声 / 求助按钮）还没接。</div>
+      <button class="btn-red btn-block" style="margin-top:10px" onclick="triggerAlert()">呛咳求助</button>
+    </div>
+    <div class="glass"><h2>警报记录</h2><div id="alert-list"></div></div>
+    <div class="glass"><h2>设置</h2>
+      <div class="small">无人确认后多少秒升级拨打</div>
+      <input id="s-timeout" type="number" min="10" max="600">
+      <button class="btn-blue btn-block" onclick="saveSettings()">保存设置</button>
+    </div>
+  </div>
+  <div id="tab-pi" style="display:none">
+    <div class="glass"><h2>树莓派连接</h2>
+      <div id="pi-status" class="small">正在检查…</div>
+      <div class="small" style="margin-top:8px">密钥（App 生成，抄到树莓派桥接脚本的 SECRET 里）：</div>
+      <input id="pi-secret" readonly>
+      <button class="btn-grey" onclick="regenSecret()">换一个密钥</button>
+      <div class="small" style="margin-top:8px">中继地址</div>
+      <input id="pi-relay" placeholder="https://ntfy.sh">
+      <button class="btn-blue btn-block" onclick="savePiSettings()">保存连接设置</button>
+      <div class="small" style="margin-top:8px">树莓派上运行：python3 pi_bridge.py --secret &lt;上面这串密钥&gt;（在 ~/feeding-arm 目录）。树莓派关机时这里显示未连接，按钮变灰。</div>
+    </div>
+    <div class="glass"><h2>机械臂控制</h2>
+      <div id="pi-pos" class="small">位置：--</div>
+      <div id="pi-stuck" class="small" style="color:#ff453a"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <button class="btn-green pi-ctl" onclick="piCmd({action:'feed_start'})">开始喂饭</button>
+        <button class="btn-red pi-ctl" onclick="piCmd({action:'feed_stop'})">停止喂饭</button>
+        <button class="btn-blue pi-ctl" onclick="piCmd({action:'mouth'})">喂食位</button>
+        <button class="btn-blue pi-ctl" onclick="piCmd({action:'mid'})">回正</button>
+        <button class="btn-red pi-ctl" onclick="piCmd({action:'estop'})">急停</button>
+        <button class="btn-green pi-ctl" onclick="piCmd({action:'torque_on'})">恢复力矩</button>
+      </div>
+      <div id="pi-sliders" style="margin-top:12px"></div>
+    </div>
+  </div>
+  <div class="small" style="text-align:center">记录、联系人、警报都存在本机上；树莓派控制走 ntfy 中继（HTTPS）。
+  真实自动拨打需接入语音服务，当前为模拟拨打 + 点号码直接拨出。</div>
+</div>
+<script>
+// ---------- storage ----------
+const store = {
+  get(k, d){ try { const v = JSON.parse(localStorage.getItem('care_' + k)); return v ?? d; } catch(e){ return d; } },
+  set(k, v){ localStorage.setItem('care_' + k, JSON.stringify(v)); }
+};
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const nowHM = () => new Date().toTimeString().slice(0, 5);
+const ROLE = {family:'家属', community:'社区', hospital:'医院', other:'其他'};
+const PRIO = {family:1, community:2, hospital:3, other:4};
+const settings = () => Object.assign({ack_timeout_s:60, secret:'', relay:'https://ntfy.sh'}, store.get('settings', {}));
+function saveSettingsObj(s){ store.set('settings', s); }
+
+// ---------- tabs ----------
+function showTab(name, el){
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+  ['meals','contacts','alerts','pi'].forEach(n =>
+    document.getElementById('tab-' + n).style.display = n === name ? '' : 'none');
+}
+
+// ---------- meals ----------
+function addMeal(){
+  const date = document.getElementById('m-date').value || todayStr();
+  const bites = parseInt(document.getElementById('m-bites').value || '0');
+  const start = document.getElementById('m-start').value || '12:00';
+  const end = document.getElementById('m-end').value || start;
+  const note = document.getElementById('m-note').value || '';
+  if (!bites) { alert('填一下吃了几口'); return; }
+  const sh = +start.split(':')[0], sm = +start.split(':')[1];
+  const eh = +end.split(':')[0], em = +end.split(':')[1];
+  const meals = store.get('meals', []);
+  meals.push({id:uid(), date, start, end, bites, note,
+    duration_min: Math.max(0, (eh*60+em) - (sh*60+sm))});
+  store.set('meals', meals);
+  document.getElementById('m-note').value = '';
+  render();
+}
+function delMeal(id){ if (confirm('删除这条用餐记录？')) { store.set('meals', store.get('meals', []).filter(m => m.id !== id)); render(); } }
+function exportData(){
+  const blob = new Blob([JSON.stringify({
+    meals: store.get('meals', []), contacts: store.get('contacts', []),
+    alerts: store.get('alerts', []), settings: settings()
+  }, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '用餐关怀备份-' + todayStr() + '.json';
+  a.click();
+}
+
+// ---------- contacts ----------
+function addContact(){
+  const name = document.getElementById('c-name').value.trim();
+  const phone = document.getElementById('c-phone').value.trim();
+  const role = document.getElementById('c-role').value;
+  if (!name || !phone) { alert('姓名和电话都要填'); return; }
+  const contacts = store.get('contacts', []);
+  contacts.push({id:uid(), name, role, phone, priority:PRIO[role]});
+  store.set('contacts', contacts);
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-phone').value = '';
+  render();
+}
+function delContact(id){ if (confirm('删除这个联系人？')) { store.set('contacts', store.get('contacts', []).filter(c => c.id !== id)); render(); } }
+
+// ---------- alerts ----------
+function triggerAlert(){
+  if (!confirm('确认触发呛咳警报？')) return;
+  const alerts = store.get('alerts', []);
+  alerts.push({id:uid(), created:new Date().toLocaleString('zh-CN'), created_ts:Math.floor(Date.now()/1000),
+    type:'choking', status:'sent', ack_by:null, ack_at:null,
+    timeline:[{t:nowHM(), text:'呛咳警报已触发，已通知紧急联系人'}], calls:[]});
+  store.set('alerts', alerts);
+  render();
+}
+function ackAlert(id){
+  const alerts = store.get('alerts', []);
+  const a = alerts.find(x => x.id === id);
+  if (a && a.status === 'sent') {
+    a.status = 'acked'; a.ack_by = '联系人'; a.ack_at = new Date().toLocaleString('zh-CN');
+    a.timeline.push({t:nowHM(), text:'联系人点了“我知道了”，已确认安全'});
+    store.set('alerts', alerts); render();
+  }
+}
+function resolveAlert(id){
+  const alerts = store.get('alerts', []);
+  const a = alerts.find(x => x.id === id);
+  if (a) { a.status = 'resolved'; a.timeline.push({t:nowHM(), text:'已标记处理完毕'}); store.set('alerts', alerts); render(); }
+}
+function escalate(a){
+  const s = settings();
+  a.status = 'escalated';
+  a.timeline.push({t:nowHM(), text:s.ack_timeout_s + ' 秒内无人确认，开始依次拨打电话'});
+  const contacts = store.get('contacts', []).slice().sort((x, y) => x.priority - y.priority);
+  for (const c of contacts) {
+    a.calls.push({to:c.name, role:ROLE[c.role], phone:c.phone, at:nowHM(), result:'已拨打(模拟)'});
+    a.timeline.push({t:nowHM(), text:'拨打 ' + c.name + '（' + ROLE[c.role] + '）' + c.phone + '：已拨打(模拟)'});
+  }
+}
+function tickAlerts(){
+  const s = settings();
+  const alerts = store.get('alerts', []);
+  let changed = false;
+  const now = Math.floor(Date.now()/1000);
+  for (const a of alerts) {
+    if (a.status === 'sent' && now - a.created_ts >= s.ack_timeout_s) { escalate(a); changed = true; }
+  }
+  if (changed) store.set('alerts', alerts);
+  renderAlerts();
+}
+function saveSettings(){
+  const v = parseInt(document.getElementById('s-timeout').value || '60');
+  const s = settings(); s.ack_timeout_s = Math.min(600, Math.max(10, v));
+  saveSettingsObj(s);
+  document.getElementById('s-timeout').value = s.ack_timeout_s;
+  render();
+}
+
+// ---------- Pi panel (ntfy) ----------
+const JOINTS = [
+  {n:1, label:'1号 底座', min:96, max:4000, mid:2000},
+  {n:2, label:'2号 肩膀', min:1500, max:2500, mid:2000},
+  {n:3, label:'3号 手肘', min:1800, max:3000, mid:2000},
+  {n:4, label:'4号 手腕', min:1500, max:2500, mid:2000},
+  {n:5, label:'5号 旋转', min:96, max:2900, mid:1486},
+  {n:6, label:'6号 夹爪', min:2000, max:3100, mid:3100},
+];
+let lastState = null, lastStateAt = 0;
+function piTopics(){
+  const s = settings();
+  return {cmd:'muse-feeding-arm-' + s.secret + '-cmd', state:'muse-feeding-arm-' + s.secret + '-state'};
+}
+function piOnline(){ return lastState && (Date.now() - lastStateAt) < 10000; }
+async function piCmd(body){
+  if (!piOnline()) { alert('树莓派未连接'); return; }
+  const s = settings();
+  try {
+    await fetch(s.relay.replace(/\/$/, '') + '/' + piTopics().cmd, {method:'POST', body:JSON.stringify(body)});
+  } catch(e){ alert('发命令失败：' + e); }
+}
+async function pollPiState(){
+  const s = settings();
+  if (!s.secret) return;
+  try {
+    const r = await fetch(s.relay.replace(/\/$/, '') + '/' + piTopics().state + '/json?since=60s&poll=1');
+    const text = await r.text();
+    const lines = text.split('\n').filter(Boolean);
+    if (lines.length) {
+      const ev = JSON.parse(lines[lines.length - 1]);
+      lastState = JSON.parse(ev.message);
+      lastStateAt = Date.now();
+    }
+  } catch(e){ /* 离线就等下次轮询 */ }
+  renderPi();
+}
+function regenSecret(){
+  const s = settings();
+  s.secret = Array.from({length:12}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
+  saveSettingsObj(s);
+  document.getElementById('pi-secret').value = s.secret;
+  lastState = null;
+}
+function savePiSettings(){
+  const s = settings();
+  s.relay = document.getElementById('pi-relay').value.trim() || 'https://ntfy.sh';
+  saveSettingsObj(s);
+  lastState = null;
+  renderPi();
+}
+function buildSliders(){
+  document.getElementById('pi-sliders').innerHTML = JOINTS.map(j =>
+    `<div class="slider-row"><label>${j.label}</label>
+     <input type="range" min="${j.min}" max="${j.max}" value="${j.mid}" step="10"
+       onchange="piCmd({action:'move', joint:${j.n}, pos:+this.value}); this.nextElementSibling.textContent = this.value;"
+       oninput="this.nextElementSibling.textContent = this.value;">
+     <output>${j.mid}</output></div>`).join('');
+}
+function renderPi(){
+  const s = settings();
+  const on = piOnline();
+  document.getElementById('pi-status').innerHTML =
+    on ? '<span class="dot on"></span>树莓派在线' : '<span class="dot off"></span>树莓派未连接（桥接没跑，或中继连不上）';
+  document.getElementById('pi-pos').textContent = lastState
+    ? '位置（关节 1-6）：' + lastState.positions.join(', ') + ' ｜ 力矩：' + (lastState.torque_on ? '开' : '关') + ' ｜ 喂饭中：' + (lastState.feeding ? '是' : '否')
+    : '位置：--';
+  document.getElementById('pi-stuck').textContent = (lastState && lastState.stuck_joints && lastState.stuck_joints.length)
+    ? '卡住：' + lastState.stuck_joints.join('号、') + '号没动，轻轻推一把再试' : '';
+  document.querySelectorAll('.pi-ctl').forEach(b => b.disabled = !on);
+  document.querySelectorAll('#pi-sliders input[type=range]').forEach(r => r.disabled = !on);
+}
+
+// ---------- render ----------
+function render(){
+  const s = settings();
+  document.getElementById('ack-timeout').textContent = s.ack_timeout_s;
+  document.getElementById('s-timeout').value = s.ack_timeout_s;
+  document.getElementById('pi-secret').value = s.secret;
+  document.getElementById('pi-relay').value = s.relay;
+  document.getElementById('today').textContent =
+    new Date().toLocaleDateString('zh-CN', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+  const today = todayStr();
+  const meals = store.get('meals', []).slice().sort((a, b) => (a.date + a.start) < (b.date + b.start) ? 1 : -1);
+  const todayMeals = meals.filter(m => m.date === today);
+  document.getElementById('summary').innerHTML =
+    `<div class="chip"><b>${todayMeals.length}</b><span>今日用餐 (次)</span></div>
+     <div class="chip"><b>${todayMeals.reduce((a, m) => a + m.bites, 0)}</b><span>今日总口数</span></div>
+     <div class="chip"><b>${todayMeals.length ? todayMeals[0].end : '--:--'}</b><span>上次吃饭</span></div>
+     <div class="chip"><b>${store.get('contacts', []).length}</b><span>联系人</span></div>`;
+  document.getElementById('meal-list').innerHTML = meals.length ? meals.map(m =>
+    `<div class="card"><div class="row1"><span class="t">${esc(m.date)} ${esc(m.start)}–${esc(m.end)}</span>
+     <button class="del" onclick="delMeal('${m.id}')">删除</button></div>
+     <div class="meta">${m.bites} 口 · 约 ${m.duration_min} 分钟${m.note ? ' · ' + esc(m.note) : ''}</div></div>`).join('')
+    : '<div class="small">还没有记录，上面记一餐。</div>';
+  const badge = {family:'b-family', community:'b-community', hospital:'b-hospital', other:'b-other'};
+  const contacts = store.get('contacts', []).slice().sort((a, b) => a.priority - b.priority);
+  document.getElementById('contact-list').innerHTML = contacts.length ? contacts.map(c =>
+    `<div class="card"><div class="row1"><span class="t">${esc(c.name)}
+     <span class="badge ${badge[c.role]}">${ROLE[c.role]}</span></span>
+     <button class="del" onclick="delContact('${c.id}')">删除</button></div>
+     <div class="meta"><a class="tel" href="tel:${esc(c.phone)}">${esc(c.phone)}</a> · 第 ${c.priority} 顺位</div></div>`).join('')
+    : '<div class="small">还没有联系人，先加一个紧急联系人。</div>';
+  renderAlerts();
+  renderPi();
+}
+function renderAlerts(){
+  const s = settings();
+  const alerts = store.get('alerts', []).slice().sort((a, b) => b.created_ts - a.created_ts);
+  const now = Math.floor(Date.now()/1000);
+  document.getElementById('alert-list').innerHTML = alerts.length ? alerts.map(a => {
+    const active = a.status === 'sent';
+    const left = active ? Math.max(0, s.ack_timeout_s - (now - a.created_ts)) : 0;
+    const badge = a.status === 'acked' ? 'b-community' : a.status === 'escalated' ? 'b-hospital' : 'b-family';
+    const label = {sent:'等待确认', acked:'已确认', escalated:'已升级拨打', resolved:'已处理'}[a.status];
+    return `<div class="card"><div class="row1"><span class="t">呛咳警报 · ${esc(a.created)}</span>
+      <span class="badge ${badge}">${label}</span></div>
+      ${active ? `<div class="countdown">${left} 秒</div>
+        <button class="btn-green btn-block" onclick="ackAlert('${a.id}')">我知道了（确认安全）</button>` : ''}
+      ${a.ack_by ? `<div class="meta">由 ${esc(a.ack_by)} 确认于 ${esc(a.ack_at || '')}</div>` : ''}
+      <div class="timeline">${a.timeline.map(t => `<div>${esc(t.t)} ${esc(t.text)}</div>`).join('')}</div>
+      ${a.calls.length ? '<div class="timeline">' + a.calls.map(c =>
+        `<div><a class="tel" href="tel:${esc(c.phone)}">拨打 ${esc(c.to)}（${esc(c.role)}）${esc(c.phone)}</a> ${esc(c.at)} ${esc(c.result)}</div>`).join('') + '</div>' : ''}
+      ${a.status === 'escalated' ? `<button class="btn-grey" style="margin-top:8px" onclick="resolveAlert('${a.id}')">标记已处理</button>` : ''}</div>`;
+  }).join('') : '<div class="small">还没有警报记录。</div>';
+}
+document.getElementById('m-date').value = todayStr();
+if (!settings().secret) regenSecret();
+buildSliders();
+render();
+setInterval(() => { tickAlerts(); }, 1000);
+setInterval(pollPiState, 3000);
+pollPiState();
+</script></body></html>
