@@ -30,7 +30,7 @@ jobs:
           gradle-version: "9.8.2"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Restore binary assets (launcher icons, splash screens, Gradle wrapper jar)
         run: cat binaries.tar.gz.b64.part* | base64 -d | tar xz
